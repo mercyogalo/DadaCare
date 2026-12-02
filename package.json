@@ -14,7 +14,10 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prisma:generate": "npm run prisma:generate -w @dadacare/api",
+    "prisma:migrate": "npm run prisma:migrate -w @dadacare/api",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy -w @dadacare/api"
   },
   "devDependencies": {
     "@eslint/js": "9.38.0",

@@ -1,0 +1,190 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CircleCategory {
+  endometriosis
+  pcos
+  fibroids
+  adenomyosis
+  general
+}
+
+enum PostStatus {
+  pending
+  published
+  held
+}
+
+enum CompanionStatus {
+  open
+  matched
+  completed
+  cancelled
+}
+
+enum SupportType {
+  waiting_room
+  translation
+  emotional
+  navigation
+}
+
+enum CareCategory {
+  clinic
+  specialist
+  advocacy
+  counselling
+  pharmacy
+}
+
+model User {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  clerkId             String    @unique @map("clerk_id")
+  handle              String    @unique
+  city                String    @default("")
+  conditionTags       String[]  @map("condition_tags")
+  trustedContactPhone String?   @map("trusted_contact_phone")
+  verified            Boolean   @default(false)
+  onboardedAt         DateTime? @map("onboarded_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  bodyLogs          BodyLog[]
+  sharedReports     SharedReport[]
+  circlePosts       CirclePost[]
+  circleReplies     CircleReply[]
+  companionRequests CompanionRequest[] @relation("CompanionRequester")
+  companionOffers   CompanionRequest[] @relation("CompanionAccepter")
+
+  @@index([city])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model BodyLog {
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transcript           String
+  painScore            Int      @map("pain_score")
+  painLocations        String[] @map("pain_locations")
+  physicalSymptoms     String[] @map("physical_symptoms")
+  emotionalState       String   @map("emotional_state")
+  medicationsAndRelief String?  @map("medications_and_relief")
+  clinicVisitLog       Json?    @map("clinic_visit_log")
+  gentleBodyInsight    String   @map("gentle_body_insight")
+  language             String   @default("en")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("body_logs")
+}
+
+model SharedReport {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareToken      String    @unique @map("share_token")
+  summary         String
+  includeIdentity Boolean   @default(false) @map("include_identity")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([shareToken])
+  @@index([createdAt])
+  @@map("shared_reports")
+}
+
+model CirclePost {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  userId             String         @map("user_id") @db.Uuid
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category           CircleCategory
+  body               String
+  isFlareSos         Boolean        @default(false) @map("is_flare_sos")
+  status             PostStatus     @default(pending)
+  moderationReason   String?        @map("moderation_reason")
+  aiModerationPassed Boolean        @default(false) @map("ai_moderation_passed")
+  reportCount        Int            @default(0) @map("report_count")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  replies            CircleReply[]
+
+  @@index([userId])
+  @@index([category])
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@map("circle_posts")
+}
+
+model CircleReply {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  postId             String     @map("post_id") @db.Uuid
+  post               CirclePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId             String     @map("user_id") @db.Uuid
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body               String
+  status             PostStatus @default(pending)
+  moderationReason   String?    @map("moderation_reason")
+  aiModerationPassed Boolean    @default(false) @map("ai_moderation_passed")
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([postId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("circle_replies")
+}
+
+model CompanionRequest {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  requesterId     String          @map("requester_id") @db.Uuid
+  requester       User            @relation("CompanionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  companionId     String?         @map("companion_id") @db.Uuid
+  companion       User?           @relation("CompanionAccepter", fields: [companionId], references: [id], onDelete: SetNull)
+  hospital        String
+  city            String
+  meetLocation    String          @map("meet_location")
+  windowStart     DateTime        @map("window_start") @db.Timestamptz(3)
+  windowEnd       DateTime        @map("window_end") @db.Timestamptz(3)
+  supportType     SupportType     @map("support_type")
+  note            String?
+  status          CompanionStatus @default(open)
+  guidelinesAckAt DateTime?       @map("guidelines_ack_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([requesterId])
+  @@index([companionId])
+  @@index([city])
+  @@index([createdAt])
+  @@index([status, city])
+  @@map("companion_requests")
+}
+
+model CareResource {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  name           String
+  category       CareCategory
+  city           String
+  acceptsSha     Boolean      @map("accepts_sha")
+  acceptsPrivate Boolean      @default(false) @map("accepts_private")
+  phone          String?
+  website        String?
+  notes          String?
+  verified       Boolean      @default(false)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([city])
+  @@index([category])
+  @@index([category, city])
+  @@map("care_resources")
+}

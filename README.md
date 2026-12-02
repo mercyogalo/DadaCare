@@ -45,12 +45,13 @@ Health data is stored in PostgreSQL, scoped to the local `User` row linked by Cl
 
 ```
 apps/api                 Express API
+apps/api/prisma          Schema and migrations
 apps/api/src/config      Typed env loader
 apps/api/src/routes      Route tables
 apps/api/src/controllers Request handlers
 apps/api/src/services    Business logic
 apps/api/src/middleware  Errors, validation, 404
-apps/api/src/lib         Logger and HTTP errors
+apps/api/src/lib         Logger, Prisma client, HTTP errors
 apps/web                 Next.js web app
 docker-compose.yml
 .env.example
@@ -111,13 +112,23 @@ Never commit `.env` files. `.env.example` files are safe to commit.
 
 ## Migrations and seed
 
-Prisma is not in this task yet. When it is, run commands inside the API container:
+Run Prisma from the API container so it uses the Compose `DATABASE_URL` (host `db`):
 
 ```bash
-docker compose exec api npx prisma migrate dev
+docker compose exec api npm run prisma:migrate -w @dadacare/api
+docker compose exec api npm run prisma:generate -w @dadacare/api
 docker compose exec api npx prisma db seed
-docker compose exec api npx prisma generate
 ```
+
+Non-interactive deploy (CI and production):
+
+```bash
+docker compose exec api npm run prisma:migrate:deploy -w @dadacare/api
+```
+
+On the host, point `DATABASE_URL` at `localhost:5433` and run `npm run prisma:migrate`.
+
+Tables: `users` (unique `clerk_id`, no credentials), `body_logs`, `shared_reports` (token, expiry, `revoked_at`), `circle_posts`, `circle_replies`, `companion_requests`, and `care_resources`. Foreign keys, `created_at`, `city`, and `share_token` are indexed. Deleting a Clerk-linked user cascades to their health and community rows.
 
 ## Tests
 

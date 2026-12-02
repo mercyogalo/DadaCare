@@ -22,16 +22,17 @@ docker compose up api db
 docker compose exec api npm run lint
 ```
 
-Migrations and seed (after Prisma is added):
+Migrations and generate (from repo root):
 
 ```bash
-docker compose exec api npx prisma migrate dev
+docker compose exec api npm run prisma:migrate -w @dadacare/api
+docker compose exec api npm run prisma:generate -w @dadacare/api
 docker compose exec api npx prisma db seed
 ```
 
 ## Layout
 
-`config`, `routes`, `controllers`, `services`, `middleware`, `lib`.
+`config`, `routes`, `controllers`, `services`, `middleware`, `lib`, `prisma`.
 
 ## Routes
 
