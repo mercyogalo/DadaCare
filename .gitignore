@@ -15,3 +15,6 @@ next-env.d.ts
 .idea
 .vscode
 docker-data
+uploads
+apps/api/uploads
+.clerk

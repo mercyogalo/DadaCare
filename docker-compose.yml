@@ -37,10 +37,13 @@ services:
       PORT: ${PORT:-4000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-dadacare}:${POSTGRES_PASSWORD:-dadacare}@db:5432/${POSTGRES_DB:-dadacare}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
     ports:
       - "${API_PORT:-4000}:4000"
     volumes:
       - ./apps/api:/app/apps/api
+      - api_uploads:/app/apps/api/uploads
     command: npm run dev -w @dadacare/api
 
   web:
@@ -66,3 +69,4 @@ services:
 volumes:
   dadacare_pgdata:
   web_next:
+  api_uploads:

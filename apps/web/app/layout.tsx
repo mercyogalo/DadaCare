@@ -1,5 +1,9 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+
+import { clerkAppearance } from "@/lib/clerk-appearance";
+import { fontVariables } from "@/lib/fonts";
 
 import "./globals.css";
 
@@ -11,8 +15,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-background text-text antialiased">{children}</body>
+    <html lang="en" className={fontVariables}>
+      <body className="bg-background font-body text-text antialiased">
+        <ClerkProvider
+          appearance={clerkAppearance}
+          signInUrl="/sign-in"
+          signUpUrl="/sign-up"
+          signInFallbackRedirectUrl="/dashboard"
+          signUpFallbackRedirectUrl="/onboarding"
+        >
+          {children}
+        </ClerkProvider>
+      </body>
     </html>
   );
 }

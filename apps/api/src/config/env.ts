@@ -9,6 +9,7 @@ const envSchema = z.object({
   CLERK_PUBLISHABLE_KEY: z.string().optional().default(""),
   CLERK_SECRET_KEY: z.string().optional().default(""),
   CLERK_WEBHOOK_SECRET: z.string().optional().default(""),
+  CLERK_WEBHOOK_SIGNING_SECRET: z.string().optional().default(""),
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   ANTHROPIC_MODEL: z.string().optional().default(""),
   ANTHROPIC_FAST_MODEL: z.string().optional().default(""),
@@ -24,7 +25,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .join("; ");
     throw new Error(`Invalid environment: ${details}`);
   }
-  return parsed.data;
+  const data = parsed.data;
+  if (data.CLERK_WEBHOOK_SECRET && !data.CLERK_WEBHOOK_SIGNING_SECRET) {
+    data.CLERK_WEBHOOK_SIGNING_SECRET = data.CLERK_WEBHOOK_SECRET;
+  }
+  return data;
 }
 
 export const env = loadEnv();

@@ -13,7 +13,7 @@ The product helps a woman log how her body feels, understand medical language in
 - **Twende Pamoja:** clinic companion requests with lobby-only meetups, verified companions, and a one-tap share of meetup details to a trusted contact.
 - **Kenya Care Directory:** filterable list of clinics, specialists, and advocacy groups, including SHA acceptance.
 
-Auth, database, AI extraction, and the full product surfaces are being added in later tasks. This foundation ships Docker, a health API, and a placeholder home page.
+Sign-up sends you to onboarding for an anonymous handle, city, and condition tags. After that, check-ins, Kuelewa, share passes, Twende Pamoja, the care directory, and Dada Circle talk to the API. Dada Circle is WhatsApp-style group chat over WebSockets.
 
 ## Tech stack
 
@@ -23,7 +23,8 @@ Auth, database, AI extraction, and the full product surfaces are being added in 
 - **Database:** PostgreSQL with Prisma ORM
 - **Validation:** Zod
 - **Auth:** Clerk (`@clerk/nextjs` and `@clerk/express`)
-- **AI:** Anthropic, server side only
+- **Realtime:** Socket.IO for Dada Circle messages, likes, and notifications
+- **AI:** Anthropic, server side only, with a local glossary fallback
 - **Voice:** Web Speech API in the browser (en-KE and sw-KE), with a text fallback
 - **Testing:** Vitest and Supertest (API), React Testing Library (web)
 - **Tooling:** ESLint, Prettier, npm workspaces

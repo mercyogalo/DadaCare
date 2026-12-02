@@ -13,6 +13,7 @@ enum CircleCategory {
   pcos
   fibroids
   adenomyosis
+  siku_ngumu
   general
 }
 
@@ -44,6 +45,17 @@ enum CareCategory {
   pharmacy
 }
 
+enum MessageKind {
+  text
+  file
+}
+
+enum NotificationKind {
+  message
+  reaction
+  companion
+}
+
 model User {
   id                  String    @id @default(uuid(7)) @db.Uuid
   clerkId             String    @unique @map("clerk_id")
@@ -62,6 +74,11 @@ model User {
   circleReplies     CircleReply[]
   companionRequests CompanionRequest[] @relation("CompanionRequester")
   companionOffers   CompanionRequest[] @relation("CompanionAccepter")
+  createdGroups     CircleGroup[]      @relation("CreatedGroups")
+  circleMemberships CircleMember[]
+  circleMessages    CircleMessage[]
+  circleReactions   CircleReaction[]
+  notifications     Notification[]
 
   @@index([city])
   @@index([createdAt])
@@ -96,6 +113,7 @@ model SharedReport {
   shareToken      String    @unique @map("share_token")
   summary         String
   includeIdentity Boolean   @default(false) @map("include_identity")
+  includeSections String[]  @map("include_sections")
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
   revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -187,4 +205,85 @@ model CareResource {
   @@index([category])
   @@index([category, city])
   @@map("care_resources")
+}
+
+model CircleGroup {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  name        String
+  topic       String?
+  category    CircleCategory
+  isDefault   Boolean        @default(false) @map("is_default")
+  createdById String?        @map("created_by_id") @db.Uuid
+  createdBy   User?          @relation("CreatedGroups", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  members     CircleMember[]
+  messages    CircleMessage[]
+
+  @@index([category])
+  @@index([createdAt])
+  @@map("circle_groups")
+}
+
+model CircleMember {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  group      CircleGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId     String      @map("user_id") @db.Uuid
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime?   @map("last_read_at") @db.Timestamptz(3)
+  joinedAt   DateTime    @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("circle_members")
+}
+
+model CircleMessage {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  groupId   String           @map("group_id") @db.Uuid
+  group     CircleGroup      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String           @map("user_id") @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  kind      MessageKind      @default(text)
+  fileUrl   String?          @map("file_url")
+  fileName  String?          @map("file_name")
+  fileMime  String?          @map("file_mime")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  reactions CircleReaction[]
+
+  @@index([groupId, createdAt])
+  @@index([userId])
+  @@map("circle_messages")
+}
+
+model CircleReaction {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  messageId String        @map("message_id") @db.Uuid
+  message   CircleMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String        @map("user_id") @db.Uuid
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String        @default("heart")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([messageId, userId, emoji])
+  @@index([userId])
+  @@map("circle_reactions")
+}
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  title     String
+  body      String
+  groupId   String?          @map("group_id") @db.Uuid
+  messageId String?          @map("message_id") @db.Uuid
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
 }
