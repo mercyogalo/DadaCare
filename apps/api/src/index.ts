@@ -1,13 +1,10 @@
-import express from "express";
+import { app } from "./app.js";
+import { env } from "./config/env.js";
+import { logger } from "./lib/logger.js";
 
-const port = Number(process.env.PORT ?? 4000);
-const app = express();
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
+const server = app.listen(env.PORT, "0.0.0.0", () => {
+  logger.info({ port: env.PORT }, "api listening");
 });
-
-const server = app.listen(port, "0.0.0.0");
 
 const shutdown = () => {
   server.close(() => process.exit(0));

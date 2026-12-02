@@ -29,6 +29,10 @@ docker compose exec api npx prisma migrate dev
 docker compose exec api npx prisma db seed
 ```
 
+## Layout
+
+`config`, `routes`, `controllers`, `services`, `middleware`, `lib`.
+
 ## Routes
 
 | Method | Path      | Auth   |

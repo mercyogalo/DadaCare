@@ -44,8 +44,14 @@ Health data is stored in PostgreSQL, scoped to the local `User` row linked by Cl
 ## Folder structure
 
 ```
-apps/api     Express API
-apps/web     Next.js web app
+apps/api                 Express API
+apps/api/src/config      Typed env loader
+apps/api/src/routes      Route tables
+apps/api/src/controllers Request handlers
+apps/api/src/services    Business logic
+apps/api/src/middleware  Errors, validation, 404
+apps/api/src/lib         Logger and HTTP errors
+apps/web                 Next.js web app
 docker-compose.yml
 .env.example
 ```
@@ -67,7 +73,7 @@ docker compose up --build
 - API health: http://localhost:4000/health (`{"status":"ok"}`)
 - Postgres: localhost:5433 (user `dadacare`, database `dadacare`; mapped away from 5432 so it does not clash with a local Postgres)
 
-The API container waits until Postgres is healthy. Source is bind-mounted so API and web hot-reload.
+The API container waits until Postgres is healthy. Source is bind-mounted so API and web hot-reload. After adding npm packages, rebuild the images (`docker compose up --build`) so containers pick up the lockfile.
 
 Copy app-level examples if you run services on the host instead of Docker:
 
@@ -87,7 +93,8 @@ When the API runs on the host, point `DATABASE_URL` at `localhost` instead of `d
 | `POSTGRES_DB`                       | Compose / db | Database name                               |
 | `POSTGRES_PORT`                     | Compose      | Host port mapped to Postgres (default 5433) |
 | `DATABASE_URL`                      | API          | Prisma / Postgres connection string         |
-| `NODE_ENV`                          | API, web     | `development` or `production`               |
+| `NODE_ENV`                          | API, web     | `development`, `test`, or `production`      |
+| `LOG_LEVEL`                         | API          | Pino log level (default `info`)             |
 | `PORT`                              | API          | API listen port (default 4000)              |
 | `API_PORT`                          | Compose      | Host port mapped to the API                 |
 | `WEB_ORIGIN`                        | API          | Allowed CORS origin (web app)               |
@@ -133,6 +140,8 @@ npm run format:check
 | Method | Path      | Auth   | Notes                                  |
 | ------ | --------- | ------ | -------------------------------------- |
 | GET    | `/health` | Public | Liveness. Returns `{ "status": "ok" }` |
+
+The API loads env with Zod and exits on missing required values (`DATABASE_URL`, `WEB_ORIGIN`). Helmet, CORS (locked to `WEB_ORIGIN`), cookie parsing, JSON bodies, pino request logs (bodies and auth headers redacted), and a general rate limit are applied to every request. Clerk and Anthropic keys are optional until those features are wired.
 
 Protected routes for body logs, Kuelewa, share passes, circles, companions, the care directory, and dashboard summary will be added in later tasks.
 
