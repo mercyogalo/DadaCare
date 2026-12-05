@@ -13,11 +13,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { io, type Socket } from "socket.io-client";
 
 import { IconBell, IconVolume, IconVolumeOff } from "@/components/icons";
-import { API_URL, api } from "@/lib/api";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { startLiveText } from "@/lib/live-text";
 import { playNotificationSound, unlockNotificationSound } from "@/lib/notification-sound";
 import type { CircleNotification } from "@/lib/types";
 
@@ -36,7 +36,6 @@ export function CircleAlertProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
   const soundOnRef = useRef(false);
   const pathnameRef = useRef(pathname);
 
@@ -52,18 +51,6 @@ export function CircleAlertProvider({ children }: { children: ReactNode }) {
     setSoundOn(window.localStorage.getItem(SOUND_KEY) === "on");
   }, []);
 
-  const loadUnread = useCallback(async () => {
-    const token = await getToken();
-    if (!token) return;
-    const items = await api<CircleNotification[]>("/circle/notifications", { token });
-    setUnread(items.filter((item) => !item.readAt).length);
-  }, [getToken]);
-
-  useEffect(() => {
-    if (!isSignedIn) return;
-    void loadUnread();
-  }, [isSignedIn, loadUnread]);
-
   useEffect(() => {
     if (!isSignedIn || pathname !== "/circle") return;
     async function markRead() {
@@ -78,22 +65,30 @@ export function CircleAlertProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isSignedIn) return;
     let cancelled = false;
+    let stopLive: (() => void) | undefined;
     async function connect() {
       const token = await getToken();
       if (!token || cancelled) return;
-      const socket = io(API_URL, { auth: { token } });
-      socketRef.current = socket;
-      socket.on("notification", () => {
-        if (soundOnRef.current) playNotificationSound();
-        if (pathnameRef.current === "/circle") return;
-        setUnread((current) => current + 1);
+      const items = await api<CircleNotification[]>("/circle/notifications", { token }).catch(
+        () => [] as CircleNotification[],
+      );
+      if (cancelled) return;
+      setUnread(items.filter((item) => !item.readAt).length);
+      stopLive = startLiveText({
+        getToken,
+        afterNotification: items[0]?.id,
+        onPayload: (payload) => {
+          if (!payload.notifications.length) return;
+          if (soundOnRef.current) playNotificationSound();
+          if (pathnameRef.current === "/circle") return;
+          setUnread((current) => current + payload.notifications.filter((item) => !item.readAt).length);
+        },
       });
     }
     void connect();
     return () => {
       cancelled = true;
-      socketRef.current?.disconnect();
-      socketRef.current = null;
+      stopLive?.();
     };
   }, [getToken, isSignedIn]);
 

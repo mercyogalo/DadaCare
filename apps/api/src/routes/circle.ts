@@ -4,9 +4,9 @@ import { z } from "zod";
 import { asyncHandler } from "../lib/async-handler.js";
 import { getMainCircle } from "../lib/circle.js";
 import { HttpError } from "../lib/http-error.js";
+import { liveMessagesAfter, liveNotificationsAfter, sleep } from "../lib/live-text.js";
 import { prisma } from "../lib/prisma.js";
 import { displayHandle, serializeMessage } from "../lib/serialize.js";
-import { emitToGroup, emitToUser } from "../lib/socket.js";
 import { upload } from "../lib/uploads.js";
 import { userFromClerk } from "../lib/users.js";
 import { validateBody } from "../middleware/validate.js";
@@ -214,7 +214,6 @@ circleRouter.post(
     });
 
     const payload = serializeMessage(message, user.id);
-    emitToGroup(req.params.id, "message", payload);
 
     const others = await prisma.circleMember.findMany({
       where: { groupId: req.params.id, NOT: { userId: user.id } },
@@ -230,14 +229,6 @@ circleRouter.post(
         messageId: message.id,
       })),
     });
-    for (const member of others) {
-      emitToUser(member.userId, "notification", {
-        title: displayHandle(user.handle),
-        body: preview,
-        groupId: req.params.id,
-        messageId: message.id,
-      });
-    }
 
     res.status(201).json(payload);
   }),
@@ -279,11 +270,6 @@ circleRouter.post(
             messageId: message.id,
           },
         });
-        emitToUser(message.userId, "notification", {
-          title: displayHandle(user.handle),
-          body: "liked your message",
-          groupId: message.groupId,
-        });
       }
     }
 
@@ -296,8 +282,51 @@ circleRouter.post(
       likeCount: reactions.length,
       likedByMe: reactions.some((reaction) => reaction.userId === user.id),
     };
-    emitToGroup(message.groupId, "reaction", payload);
     res.json(payload);
+  }),
+);
+
+circleRouter.get(
+  "/live",
+  asyncHandler(async (req, res) => {
+    const user = await userFromClerk(req.clerkUserId!);
+    const groupId = typeof req.query.groupId === "string" ? req.query.groupId : "";
+    const afterMessage = typeof req.query.afterMessage === "string" ? req.query.afterMessage : "";
+    const afterNotification =
+      typeof req.query.afterNotification === "string" ? req.query.afterNotification : "";
+    const waitMs = Math.min(Math.max(Number(req.query.wait ?? 20000) || 0, 0), 25000);
+
+    if (groupId) {
+      const membership = await prisma.circleMember.findUnique({
+        where: { groupId_userId: { groupId, userId: user.id } },
+      });
+      if (!membership) throw new HttpError(403, "Join this circle to follow messages.");
+    }
+
+    req.setTimeout(waitMs + 5000);
+    res.setTimeout(waitMs + 5000);
+
+    const floor = new Date();
+    const started = Date.now();
+    let closed = false;
+    req.on("close", () => {
+      closed = true;
+    });
+
+    while (!closed) {
+      const [messages, notifications] = await Promise.all([
+        groupId
+          ? liveMessagesAfter(groupId, user.id, { afterId: afterMessage || undefined, floor })
+          : Promise.resolve([]),
+        liveNotificationsAfter(user.id, { afterId: afterNotification || undefined, floor }),
+      ]);
+      if (messages.length || notifications.length || Date.now() - started >= waitMs) {
+        if (closed || res.writableEnded) return;
+        res.json({ messages, notifications });
+        return;
+      }
+      await sleep(1000);
+    }
   }),
 );
 

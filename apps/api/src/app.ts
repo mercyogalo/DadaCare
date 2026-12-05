@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 
-import { env } from "./config/env.js";
+import { env, webOrigins } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { uploadDir } from "./lib/uploads.js";
 import { errorHandler } from "./middleware/error-handler.js";
@@ -33,7 +33,7 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.WEB_ORIGIN,
+      origin: webOrigins(),
       credentials: true,
     }),
   );

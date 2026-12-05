@@ -188,6 +188,47 @@ describe("Dada Circle chat", () => {
     expect(afterRead.body.every((item: { readAt: string | null }) => item.readAt)).toBe(true);
   });
 
+  it("follows new messages over HTTP live text", async () => {
+    const senderId = testClerkId("live_sender");
+    const listenerId = testClerkId("live_listener");
+
+    asUser(listenerId);
+    await request(app).get("/circle/room").expect(200);
+
+    asUser(senderId);
+    const room = await request(app).get("/circle/room");
+    expect(room.status).toBe(200);
+
+    const first = await request(app)
+      .post(`/circle/groups/${room.body.id}/messages`)
+      .send({ body: "First live line" });
+    expect(first.status).toBe(201);
+
+    asUser(listenerId);
+    const notices = await request(app).get("/circle/notifications");
+    expect(notices.status).toBe(200);
+    const firstNotice = notices.body.find((item: { body: string }) => item.body.includes("First live"));
+    expect(firstNotice?.id).toBeTruthy();
+
+    asUser(senderId);
+    const second = await request(app)
+      .post(`/circle/groups/${room.body.id}/messages`)
+      .send({ body: "Second live line" });
+    expect(second.status).toBe(201);
+
+    asUser(listenerId);
+    const live = await request(app).get(
+      `/circle/live?groupId=${room.body.id}&afterMessage=${first.body.id}&afterNotification=${firstNotice.id}&wait=0`,
+    );
+    expect(live.status).toBe(200);
+    expect(live.body.messages.some((item: { body: string }) => item.body === "Second live line")).toBe(
+      true,
+    );
+    expect(live.body.notifications.some((item: { body: string }) => item.body.includes("Second live"))).toBe(
+      true,
+    );
+  });
+
   it("accepts an attached file in the shared room", async () => {
     const clerkId = testClerkId("file");
     asUser(clerkId);

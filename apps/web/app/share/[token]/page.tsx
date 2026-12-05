@@ -1,7 +1,7 @@
 import { PrintButton } from "@/components/print-button";
 import { Card } from "@/components/ui/card";
 import { Wordmark } from "@/components/wordmark";
-import { API_URL } from "@/lib/api";
+import { getApiBaseUrl } from "@/lib/api";
 
 type Pass = {
   shareToken: string;
@@ -14,7 +14,7 @@ type Pass = {
 };
 
 async function loadPass(token: string): Promise<Pass | null> {
-  const response = await fetch(`${API_URL}/public/share/${token}`, { cache: "no-store" });
+  const response = await fetch(`${getApiBaseUrl()}/public/share/${token}`, { cache: "no-store" });
   if (!response.ok) return null;
   return (await response.json()) as Pass;
 }

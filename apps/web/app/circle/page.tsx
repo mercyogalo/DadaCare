@@ -2,14 +2,14 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { io, type Socket } from "socket.io-client";
 
 import { AppShell } from "@/components/app-shell";
 import { NotificationBell } from "@/components/circle-alerts";
 import { IconPaperclip, IconSend } from "@/components/icons";
 import { useMe } from "@/hooks/use-me";
-import { API_URL, api, fileUrl } from "@/lib/api";
+import { api, fileUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { mergeById, startLiveText } from "@/lib/live-text";
 import type { CircleGroup, CircleMessage } from "@/lib/types";
 
 function timeLabel(value: string) {
@@ -29,7 +29,6 @@ export default function CirclePage() {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -44,6 +43,7 @@ export default function CirclePage() {
 
   useEffect(() => {
     let cancelled = false;
+    let stopLive: (() => void) | undefined;
     async function connect() {
       try {
         const room = await api<CircleGroup>("/circle/room", { token: await token() });
@@ -54,16 +54,14 @@ export default function CirclePage() {
         });
         if (cancelled) return;
         setMessages(list);
-        const auth = await token();
-        if (!auth || cancelled) return;
-        const socket = io(API_URL, { auth: { token: auth } });
-        socketRef.current = socket;
-        socket.emit("join-group", room.id);
-        socket.on("message", (message: CircleMessage) => {
-          if (message.groupId !== room.id) return;
-          setMessages((current) =>
-            current.some((item) => item.id === message.id) ? current : [...current, message],
-          );
+        stopLive = startLiveText({
+          getToken: token,
+          groupId: room.id,
+          afterMessage: list[list.length - 1]?.id,
+          onPayload: (payload) => {
+            if (!payload.messages.length) return;
+            setMessages((current) => mergeById(current, payload.messages));
+          },
         });
       } catch (cause) {
         if (!cancelled) {
@@ -74,7 +72,7 @@ export default function CirclePage() {
     void connect();
     return () => {
       cancelled = true;
-      socketRef.current?.disconnect();
+      stopLive?.();
     };
   }, [getToken]);
 

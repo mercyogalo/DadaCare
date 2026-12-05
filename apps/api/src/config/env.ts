@@ -34,3 +34,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 }
 
 export const env = loadEnv();
+
+export function webOrigins(): string[] {
+  const origins = new Set<string>([env.WEB_ORIGIN]);
+  if (process.env.VERCEL_URL) origins.add(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+  return [...origins];
+}

@@ -13,7 +13,7 @@ The product helps a woman log how her body feels, understand medical language in
 - **Twende Pamoja:** clinic companion requests with lobby-only meetups, verified companions, and a one-tap share of meetup details to a trusted contact.
 - **Kenya Care Directory:** filterable list of clinics, specialists, and advocacy groups, including SHA acceptance.
 
-Sign-up sends you to onboarding for an anonymous handle, city, and condition tags. After that, check-ins, Kuelewa, share passes, Twende Pamoja, the care directory, and Dada Circle talk to the API. Dada Circle is WhatsApp-style group chat over WebSockets.
+Sign-up sends you to the dashboard. Check-ins, Kuelewa, share passes, Twende Pamoja, the care directory, and Dada Circle talk to the API. Dada Circle is WhatsApp-style group chat over HTTP live text (long-polling), which works on Vercel.
 
 ## Tech stack
 
@@ -23,7 +23,7 @@ Sign-up sends you to onboarding for an anonymous handle, city, and condition tag
 - **Database:** PostgreSQL with Prisma ORM
 - **Validation:** Zod
 - **Auth:** Clerk (`@clerk/nextjs` and `@clerk/express`)
-- **Realtime:** Socket.IO for Dada Circle messages, likes, and notifications
+- **Live text:** HTTP long-polling (`GET /circle/live`) for Dada Circle messages and notifications
 - **AI:** Anthropic, server side only, with a local glossary fallback
 - **Voice:** Web Speech API in the browser (en-KE and sw-KE), with a text fallback
 - **Testing:** Vitest and Supertest (API), React Testing Library (web)
@@ -33,7 +33,7 @@ Sign-up sends you to onboarding for an anonymous handle, city, and condition tag
 
 ```
 Browser  →  apps/web   (Next.js on port 3000)
-Browser  →  apps/api   (Express on port 4000) via NEXT_PUBLIC_API_URL
+Browser  →  apps/api   (Express on port 4000) via NEXT_PUBLIC_API_URL or same-origin /api
 apps/api →  PostgreSQL (service db)
 apps/api →  Anthropic  (check-in extraction, Kuelewa, summaries, moderation)
 apps/web →  Clerk      (sign in, sign up, session)
@@ -109,7 +109,18 @@ When the API runs on the host, point `DATABASE_URL` at `localhost` instead of `d
 | `ANTHROPIC_MODEL`                   | API          | Model name for generation                   |
 | `ANTHROPIC_FAST_MODEL`              | API          | Optional faster model for moderation        |
 
-Never commit `.env` files. `.env.example` files are safe to commit.
+Never commit `.env` files. `.env.example` files are safe to commit. Do not set `API_URL` yourself on Vercel; the `web` service binding injects it for server-side calls to `api`.
+
+## Deploy on Vercel
+
+This repo is one Vercel project with two services (`web` and `api`). Public traffic is `/` → Next.js and `/api/*` → Express. The Clerk webhook URL is `https://<your-domain>/api/webhooks/clerk`.
+
+Set these on the Vercel project (shared, or scoped to the matching service):
+
+- `web`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (leave `NEXT_PUBLIC_API_URL` unset so the browser uses `/api`)
+- `api`: `DATABASE_URL`, `WEB_ORIGIN` (your production site URL), `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_VERSION`
+
+Run `npx prisma migrate deploy` against the hosted Postgres database before first traffic.
 
 ## Migrations and seed
 

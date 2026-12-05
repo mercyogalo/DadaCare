@@ -5,7 +5,6 @@ import { asyncHandler } from "../lib/async-handler.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { displayHandle } from "../lib/serialize.js";
-import { emitToUser } from "../lib/socket.js";
 import { userFromClerk } from "../lib/users.js";
 import { validateBody } from "../middleware/validate.js";
 
@@ -95,10 +94,6 @@ companionRouter.post(
         title: "A sister offered to walk with you",
         body: `${user.handle} offered to meet you in the lobby.`,
       },
-    });
-    emitToUser(request.requesterId, "notification", {
-      title: "A sister offered to walk with you",
-      body: `${user.handle} offered to meet you in the lobby.`,
     });
     res.json(updated);
   }),
