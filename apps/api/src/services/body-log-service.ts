@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+import { env } from "../config/env.js";
+
 const LOCATION_WORDS = [
   ["pelvic", "Pelvis"],
   ["abdomen", "Lower abdomen"],
@@ -39,6 +43,33 @@ const RELIEF_WORDS = [
   ["tea", "Tea and rest"],
 ] as const;
 
+const aiReadingSchema = z.object({
+  painScore: z.number().int().min(0).max(10),
+  painLocations: z.array(z.string().min(1).max(80)).min(1).max(8),
+  physicalSymptoms: z.array(z.string().min(1).max(80)).min(1).max(8),
+  emotionalState: z.string().min(1).max(80),
+  medicationsAndRelief: z.string().max(160).nullable(),
+  gentleBodyInsight: z.string().min(8).max(500),
+});
+
+export type ExtractedBodyLog = {
+  transcript: string;
+  language: string;
+  painScore: number;
+  painLocations: string[];
+  physicalSymptoms: string[];
+  emotionalState: string;
+  medicationsAndRelief: string | null;
+  gentleBodyInsight: string;
+};
+
+export type AnthropicClient = {
+  apiKey: string;
+  model: string;
+  version: string;
+  fetch: typeof fetch;
+};
+
 function findLabels(text: string, pairs: readonly (readonly [string, string])[]) {
   const lower = text.toLowerCase();
   return pairs.filter(([needle]) => lower.includes(needle)).map(([, label]) => label);
@@ -58,7 +89,16 @@ function inferPain(text: string) {
   return 6;
 }
 
-export function extractBodyLog(transcript: string, language: string) {
+function defaultClient(): AnthropicClient {
+  return {
+    apiKey: env.ANTHROPIC_API_KEY,
+    model: env.ANTHROPIC_MODEL || env.ANTHROPIC_FAST_MODEL || "claude-opus-5-5",
+    version: env.ANTHROPIC_VERSION || "2026-10-21",
+    fetch,
+  };
+}
+
+export function extractBodyLog(transcript: string, language: string): ExtractedBodyLog {
   const painScore = inferPain(transcript);
   const painLocations = findLabels(transcript, LOCATION_WORDS);
   const physicalSymptoms = findLabels(transcript, SYMPTOM_WORDS);
@@ -81,4 +121,69 @@ export function extractBodyLog(transcript: string, language: string) {
     medicationsAndRelief: relief.length ? relief.join(", ") : null,
     gentleBodyInsight,
   };
+}
+
+function parseAiReading(text: string) {
+  const jsonStart = text.indexOf("{");
+  const jsonEnd = text.lastIndexOf("}");
+  if (jsonStart === -1 || jsonEnd === -1) return null;
+  const parsed = aiReadingSchema.safeParse(JSON.parse(text.slice(jsonStart, jsonEnd + 1)));
+  return parsed.success ? parsed.data : null;
+}
+
+export async function interpretWithAnthropic(
+  transcript: string,
+  language: string,
+  client: AnthropicClient,
+) {
+  const response = await client.fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": client.apiKey,
+      "anthropic-version": client.version,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: client.model,
+      max_tokens: 500,
+      system:
+        "You are Sema na Mwili, a calm Kenyan women's health companion. Read a check-in. Never diagnose or prescribe. Return ONLY JSON with keys painScore (0-10 integer), painLocations (string array), physicalSymptoms (string array), emotionalState (string), medicationsAndRelief (string or null), gentleBodyInsight (1-2 supportive sentences, not a diagnosis). Use the woman's words. If something is missing, use Not specified or null.",
+      messages: [
+        {
+          role: "user",
+          content: `Language hint: ${language}\n\nCheck-in:\n${transcript}`,
+        },
+      ],
+    }),
+  });
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { content?: { type: string; text?: string }[] };
+  const text = payload.content?.find((block) => block.type === "text")?.text ?? "";
+  return parseAiReading(text);
+}
+
+export async function interpretCheckIn(
+  transcript: string,
+  language: string,
+  client: AnthropicClient = defaultClient(),
+): Promise<ExtractedBodyLog> {
+  const local = extractBodyLog(transcript, language);
+  if (!client.apiKey) return local;
+
+  try {
+    const ai = await interpretWithAnthropic(transcript, language, client);
+    if (!ai) return local;
+    return {
+      transcript: local.transcript,
+      language: local.language,
+      painScore: ai.painScore,
+      painLocations: ai.painLocations,
+      physicalSymptoms: ai.physicalSymptoms,
+      emotionalState: ai.emotionalState,
+      medicationsAndRelief: ai.medicationsAndRelief,
+      gentleBodyInsight: ai.gentleBodyInsight,
+    };
+  } catch {
+    return local;
+  }
 }

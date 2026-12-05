@@ -6,7 +6,7 @@ import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { userFromClerk } from "../lib/users.js";
 import { validateBody } from "../middleware/validate.js";
-import { extractBodyLog } from "../services/body-log-service.js";
+import { interpretCheckIn } from "../services/body-log-service.js";
 
 const createSchema = z.object({
   transcript: z.string().min(3).max(8000),
@@ -100,7 +100,7 @@ bodyLogsRouter.post(
   asyncHandler(async (req, res) => {
     const user = await userFromClerk(req.clerkUserId!);
     const body = req.body as z.infer<typeof createSchema>;
-    const extracted = extractBodyLog(body.transcript, body.language ?? "en");
+    const extracted = await interpretCheckIn(body.transcript, body.language ?? "en");
     const log = await prisma.bodyLog.create({
       data: { userId: user.id, ...extracted },
     });

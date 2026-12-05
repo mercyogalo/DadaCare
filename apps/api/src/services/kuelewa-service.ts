@@ -101,11 +101,11 @@ export async function explainWithKuelewa(question: string): Promise<KuelewaAnswe
       method: "POST",
       headers: {
         "x-api-key": env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
+        "anthropic-version": env.ANTHROPIC_VERSION || "2026-10-21",
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: env.ANTHROPIC_FAST_MODEL || "claude-haiku-4-5",
+        model: env.ANTHROPIC_MODEL || env.ANTHROPIC_FAST_MODEL || "claude-opus-5-5",
         max_tokens: 700,
         system:
           "You are Kuelewa, a calm Kenyan women's health explainer. Never diagnose or prescribe. Return JSON with keys explanation, comfort (string array), questions (string array). Use plain English a patient can take to clinic.",

@@ -13,6 +13,7 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   ANTHROPIC_MODEL: z.string().optional().default(""),
   ANTHROPIC_FAST_MODEL: z.string().optional().default(""),
+  ANTHROPIC_VERSION: z.string().optional().default("2026-10-21"),
 });
 
 export type Env = z.infer<typeof envSchema>;
