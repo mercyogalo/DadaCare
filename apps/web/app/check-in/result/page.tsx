@@ -37,8 +37,8 @@ function ResultBody() {
 
   return (
     <AppShell title="Check-In Saved">
-      <p className="text-xs font-semibold tracking-[0.16em] text-primary">SEMA NA MWILI</p>
-      <h1 className="mt-2 font-headline text-3xl font-semibold">We heard you.</h1>
+      <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Sema na Mwili</p>
+      <h1 className="mt-2 font-headline text-3xl font-semibold lg:text-4xl">We heard you.</h1>
       <p className="mt-2 max-w-2xl text-text-muted">
         This is a first reading of your words — not a diagnosis. Take it to clinic if it helps you
         be believed.

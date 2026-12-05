@@ -5,6 +5,11 @@ import { logger } from "./logger.js";
 
 const DEFAULT_GROUPS: { name: string; topic: string; category: CircleCategory }[] = [
   {
+    name: "Dada Circle",
+    topic: "A shared space for sisters across Kenya",
+    category: "general",
+  },
+  {
     name: "Endometriosis Circle",
     topic: "Sisters living with endometriosis",
     category: "endometriosis",

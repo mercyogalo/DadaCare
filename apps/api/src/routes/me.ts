@@ -12,8 +12,9 @@ const patchSchema = z.object({
     .string()
     .min(3)
     .max(24)
-    .regex(/^[a-zA-Z0-9_]+$/),
-  city: z.string().min(2).max(80),
+    .regex(/^[a-zA-Z0-9_]+$/)
+    .optional(),
+  city: z.string().max(80).optional(),
   conditionTags: z.array(z.string()).max(8).optional(),
   trustedContactPhone: z.string().max(40).optional().nullable(),
 });
@@ -34,18 +35,20 @@ meRouter.patch(
   asyncHandler(async (req, res) => {
     const user = await userFromClerk(req.clerkUserId!);
     const body = req.body as z.infer<typeof patchSchema>;
-    const handleTaken = await prisma.user.findFirst({
-      where: { handle: body.handle, NOT: { id: user.id } },
-    });
-    if (handleTaken) {
-      res.status(409).json({ error: { status: 409, message: "That handle is already taken." } });
-      return;
+    if (body.handle) {
+      const handleTaken = await prisma.user.findFirst({
+        where: { handle: body.handle, NOT: { id: user.id } },
+      });
+      if (handleTaken) {
+        res.status(409).json({ error: { status: 409, message: "That handle is already taken." } });
+        return;
+      }
     }
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
-        handle: body.handle,
-        city: body.city,
+        handle: body.handle ?? user.handle,
+        city: body.city ?? user.city,
         conditionTags: body.conditionTags ?? user.conditionTags,
         trustedContactPhone: body.trustedContactPhone ?? user.trustedContactPhone,
         onboardedAt: user.onboardedAt ?? new Date(),

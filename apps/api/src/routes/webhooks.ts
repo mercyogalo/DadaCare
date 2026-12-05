@@ -3,7 +3,7 @@ import { Router } from "express";
 
 import { env } from "../config/env.js";
 import { logger } from "../lib/logger.js";
-import { ensureUser } from "../lib/users.js";
+import { ensureUser, type ClerkUserHint } from "../lib/users.js";
 
 export const clerkWebhookRouter = Router();
 
@@ -14,7 +14,7 @@ clerkWebhookRouter.post("/", async (req, res) => {
     });
     if (event.type === "user.created" || event.type === "user.updated") {
       const clerkId = event.data.id;
-      if (clerkId) await ensureUser(clerkId);
+      if (clerkId) await ensureUser(clerkId, event.data as ClerkUserHint);
     }
     res.json({ received: true });
   } catch (error) {

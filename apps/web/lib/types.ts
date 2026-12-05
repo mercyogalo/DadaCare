@@ -42,9 +42,21 @@ export type CircleMessage = {
   fileName: string | null;
   fileMime: string | null;
   createdAt: string;
+  authorId: string;
   handle: string;
   likeCount: number;
   likedByMe: boolean;
+};
+
+export type CircleNotification = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+  groupId: string | null;
+  messageId: string | null;
 };
 
 export type CompanionRequest = {

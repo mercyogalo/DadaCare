@@ -10,10 +10,10 @@ export function Tag({
   return (
     <span
       className={cn(
-        "inline-flex min-h-10 items-center rounded-xl border px-3 text-sm",
+        "inline-flex min-h-10 items-center rounded border px-3.5 text-sm font-semibold",
         selected
-          ? "border-primary bg-surface-tint text-primary"
-          : "border-border bg-surface-soft text-text",
+          ? "border-primary bg-surface-soft text-primary"
+          : "border-border-strong bg-surface text-text hover:bg-surface-soft",
         className,
       )}
       {...props}

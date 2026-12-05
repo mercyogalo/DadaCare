@@ -5,8 +5,8 @@ import { cn } from "@/lib/cn";
 
 const variants = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
-  secondary: "border border-border bg-surface-soft text-text hover:bg-surface-tint",
-  ghost: "text-primary hover:bg-surface-soft",
+  secondary: "border border-border-strong bg-surface text-text hover:bg-surface-soft",
+  ghost: "text-text hover:bg-surface-soft",
   danger: "bg-danger text-on-primary hover:opacity-90",
 };
 
@@ -26,7 +26,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const classes = cn(
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors disabled:opacity-50",
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded px-6 text-[15px] font-semibold transition-colors disabled:opacity-50",
     variants[variant],
     className,
   );

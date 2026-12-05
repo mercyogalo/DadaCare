@@ -6,7 +6,7 @@ export const clerkAppearance = {
     colorTextSecondary: "#5b6678",
     colorInputBackground: "#ffffff",
     colorInputText: "#1e293b",
-    borderRadius: "0.75rem",
+    borderRadius: "0.5rem",
     fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
   },
 };

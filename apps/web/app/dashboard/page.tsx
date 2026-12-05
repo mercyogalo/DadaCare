@@ -1,13 +1,15 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
-import { HeroPhoto } from "@/components/hero-photo";
+import { NotificationBell } from "@/components/circle-alerts";
 import {
   IconBook,
   IconCircle,
+  IconEq,
   IconFile,
   IconHandshake,
   IconHospital,
@@ -20,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api";
+import { clerkDisplayName } from "@/lib/profile";
 import type { BodyLog, CircleGroup } from "@/lib/types";
 
 const actions = [
@@ -53,12 +56,24 @@ type Stats = {
 };
 
 export default function DashboardPage() {
+  const { user } = useUser();
   const { me, getToken } = useMe();
   const [logs, setLogs] = useState<BodyLog[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [groups, setGroups] = useState<CircleGroup[]>([]);
-  const greetingName = me?.handle ? me.handle.split("_")[0] : "dada";
+  const [room, setRoom] = useState<CircleGroup | null>(null);
+  const [today, setToday] = useState("");
+  const greetingName = clerkDisplayName(user, me?.handle ?? "dada");
   const latest = logs[0];
+
+  useEffect(() => {
+    setToday(
+      new Date().toLocaleDateString("en-KE", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+    );
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -67,11 +82,11 @@ export default function DashboardPage() {
       const [bodyLogs, bodyStats, circle] = await Promise.all([
         api<BodyLog[]>("/body-logs", { token }),
         api<Stats>("/body-logs/stats", { token }),
-        api<CircleGroup[]>("/circle/groups", { token }).catch(() => []),
+        api<CircleGroup>("/circle/room", { token }).catch(() => null),
       ]);
       setLogs(bodyLogs);
       setStats(bodyStats);
-      setGroups(circle.slice(0, 2));
+      setRoom(circle);
     }
     void load();
   }, [getToken]);
@@ -101,39 +116,40 @@ export default function DashboardPage() {
 
   return (
     <AppShell title="Dashboard" greeting={`Habari, ${greetingName}.`}>
-      <section className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-headline text-3xl font-semibold md:text-4xl">
-            Habari, {greetingName}.
-          </h1>
-          <p className="mt-1 text-text-muted">Whatever today looks like, we are here with you.</p>
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-headline text-3xl font-semibold lg:text-4xl">Habari, {greetingName}.</h1>
+          <p className="text-lg text-text-muted">Whatever today looks like, we&apos;re here with you.</p>
         </div>
-        <p className="mt-3 rounded-xl border border-border bg-surface-soft px-3 py-1.5 font-mono text-sm text-text-muted sm:mt-0">
-          {new Date().toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" })}
-        </p>
+        <div className="flex items-center gap-3 self-start sm:self-center">
+          <span className="rounded border border-border bg-surface-soft px-3 py-1.5 font-mono text-sm text-text-muted tabular-nums">
+            {today}
+          </span>
+          <NotificationBell />
+        </div>
       </section>
 
-      <Card className="mt-8 grid gap-0 overflow-hidden p-0 md:grid-cols-12">
-        <div className="p-6 md:col-span-8 md:p-8">
+      <Card className="grid gap-0 overflow-hidden rounded-lg p-0 md:grid-cols-12">
+        <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 md:col-span-8">
           <h2 className="font-headline text-2xl font-semibold">How is your body feeling today?</h2>
-          <p className="mt-2 max-w-prose text-sm text-text-muted">
+          <p className="max-w-prose text-sm text-text-muted">
             Take a moment to check in. Every little detail helps you understand your journey.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 pt-2">
             <Button href="/check-in" icon={<IconMic className="h-5 w-5" />}>
               Record Check-In
             </Button>
-            <Link href="/check-in" className="text-sm font-semibold text-primary">
+            <Link href="/check-in" className="py-2 text-sm font-semibold text-primary hover:underline">
               Prefer to type instead?
             </Link>
           </div>
         </div>
-        <div className="relative min-h-48 overflow-hidden border-t border-border md:col-span-4 md:border-l md:border-t-0">
-          <HeroPhoto sizes="(min-width: 768px) 30vw, 100vw" />
-          <div className="absolute inset-x-0 bottom-0 bg-background/90 p-4 text-center">
-            <p className="font-semibold">Sema na Mwili</p>
-            <p className="text-sm text-text-muted">Voice or text · 60 seconds</p>
-          </div>
+        <div className="flex flex-col items-center justify-center gap-2 border-t border-border bg-surface-soft p-6 text-center md:col-span-4 md:border-t-0 md:border-l">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface text-primary">
+            <IconEq className="h-7 w-7" />
+          </span>
+          <span className="font-semibold">Sema na Mwili</span>
+          <span className="text-sm text-text-muted">Voice or text · 60 seconds</span>
         </div>
       </Card>
 
@@ -227,9 +243,9 @@ export default function DashboardPage() {
               <Link
                 key={action.href}
                 href={action.href}
-                className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 hover:bg-surface-soft"
+                className="flex items-center gap-4 rounded-md border border-border bg-surface p-4 hover:bg-surface-soft"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-soft text-primary">
+                <span className="flex h-10 w-10 items-center justify-center rounded border border-border bg-surface-soft text-primary">
                   <action.icon className="h-5 w-5" />
                 </span>
                 <span>
@@ -249,23 +265,43 @@ export default function DashboardPage() {
             Explore Dada Circle
           </Link>
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {groups.map((group) => (
-            <Card key={group.id}>
-              <p className="font-semibold">{group.name}</p>
-              <p className="mt-2 text-sm">{group.lastMessage?.body ?? group.topic}</p>
-              <Link href="/circle" className="mt-4 inline-block text-sm font-semibold text-primary">
-                Open circle
+        <div className="mt-4">
+          <Card className="flex h-full flex-col justify-between gap-4">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">
+                  {room?.lastMessage?.handle
+                    ? room.lastMessage.handle.replace(/^@/, "")
+                    : "Dada Circle"}
+                </span>
+                {room?.lastMessage ? (
+                  <span className="font-mono text-sm text-text-muted">
+                    {new Date(room.lastMessage.createdAt).toLocaleTimeString("en-KE", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                ) : null}
+              </div>
+              <p>
+                {room?.lastMessage?.body
+                  ? `“${room.lastMessage.body}”`
+                  : "No messages yet. Open the chat and say hello to your sisters."}
+              </p>
+            </div>
+            <footer className="flex items-center gap-5 border-t border-border pt-3">
+              <Link href="/circle" className="text-sm font-semibold text-primary hover:underline">
+                Open chat
               </Link>
-            </Card>
-          ))}
+            </footer>
+          </Card>
         </div>
       </section>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-12">
         <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:col-span-7">
           <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-soft text-primary">
+            <span className="flex h-12 w-12 items-center justify-center rounded border border-border bg-surface-soft text-primary">
               <IconHandshake className="h-6 w-6" />
             </span>
             <div>

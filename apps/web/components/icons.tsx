@@ -160,6 +160,47 @@ export function IconHeart(props: IconProps) {
   );
 }
 
+export function IconHeartFill(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M12 20.4S4 15.2 4 9.8A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.8c0 5.4-8 10.6-8 10.6z" />
+    </svg>
+  );
+}
+
+export function IconArrow(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </Icon>
+  );
+}
+
+export function IconBell(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </Icon>
+  );
+}
+
+export function IconEq(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 14v-4M8 18V6M12 16V8M16 19V5M20 14v-4" />
+    </Icon>
+  );
+}
+
+export function IconShield(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z" />
+    </Icon>
+  );
+}
+
 export function IconSearch(props: IconProps) {
   return (
     <Icon {...props}>
@@ -173,6 +214,81 @@ export function IconPlus(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
+export function IconLock(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  );
+}
+
+export function IconLink(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10 13a5 5 0 0 0 7.5.5l1.5-1.5a5 5 0 0 0-7-7L10.5 6.5" />
+      <path d="M14 11a5 5 0 0 0-7.5-.5L5 12a5 5 0 0 0 7 7l1.5-1.5" />
+    </Icon>
+  );
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </Icon>
+  );
+}
+
+export function IconHands(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 13v-3a2 2 0 1 1 4 0v3" />
+      <path d="M12 13V8a2 2 0 1 1 4 0v5" />
+      <path d="M16 13v-2a2 2 0 1 1 4 0v6a5 5 0 0 1-5 5h-2.5a5 5 0 0 1-4.3-2.4L6 15" />
+      <path d="M4 14v-1a2 2 0 0 1 4 0v2" />
+    </Icon>
+  );
+}
+
+export function IconBack(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15 6 9 12l6 6" />
+    </Icon>
+  );
+}
+
+export function IconNote(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 4h9l5 5v11H6z" />
+      <path d="M15 4v5h5" />
+      <path d="M8 13h8M8 17h5" />
+    </Icon>
+  );
+}
+
+export function IconVolume(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6 9H3v6h3l5 4z" />
+      <path d="M16 9.5a4 4 0 0 1 0 5" />
+      <path d="M18.5 7a7 7 0 0 1 0 10" />
+    </Icon>
+  );
+}
+
+export function IconVolumeOff(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6 9H3v6h3l5 4z" />
+      <path d="m22 9-6 6" />
+      <path d="m16 9 6 6" />
     </Icon>
   );
 }

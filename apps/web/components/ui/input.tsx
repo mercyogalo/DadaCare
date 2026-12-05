@@ -6,7 +6,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-text placeholder:text-text-muted",
+        "min-h-12 w-full rounded border border-border-strong bg-surface px-4 text-text placeholder:text-text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}
@@ -18,7 +18,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return (
     <textarea
       className={cn(
-        "min-h-32 w-full rounded-xl border border-border bg-surface px-4 py-3 text-text placeholder:text-text-muted",
+        "min-h-24 w-full rounded border border-border-strong bg-surface-soft px-4 py-3 text-text placeholder:text-text-muted focus:border-primary focus:outline-none",
         className,
       )}
       {...props}

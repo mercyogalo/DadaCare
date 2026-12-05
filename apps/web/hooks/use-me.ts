@@ -21,6 +21,11 @@ export function useMe() {
     }
     try {
       const token = await getToken();
+      if (!token) {
+        setMe(null);
+        setLoading(false);
+        return;
+      }
       const profile = await api<Me>("/me", { token });
       setMe(profile);
       setError("");

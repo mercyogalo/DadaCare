@@ -3,18 +3,27 @@
 :root {
   --background: #ffffff;
   --surface: #ffffff;
-  --surface-soft: #faf8f5;
+  --surface-soft: #f8f8f8;
   --surface-tint: #f6ede6;
+  --surface-hover: #f3f4f6;
   --text: #1e293b;
   --text-muted: #5b6678;
-  --border: #e8e0d8;
+  --border: #e8e8e8;
+  --border-strong: #cbd5e1;
   --primary: #9f1239;
-  --primary-hover: #881337;
+  --primary-hover: #c62828;
   --on-primary: #ffffff;
   --accent: #e9a23b;
   --hope: #4f8a6b;
+  --hope-tint: #f4fff5;
+  --on-hope: #00190e;
   --calm: #4a7c9b;
+  --calm-tint: #e4f3ff;
   --danger: #b42318;
+  --danger-tint: #ffedea;
+  --warning-tint: #ffeedd;
+  --on-warning: #2a1800;
+  --radius: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
 }
@@ -24,6 +33,10 @@
   --color-surface: var(--surface);
   --color-surface-soft: var(--surface-soft);
   --color-surface-tint: var(--surface-tint);
+  --color-surface-hover: var(--surface-hover);
+  --color-border-strong: var(--border-strong);
+  --color-hope-tint: var(--hope-tint);
+  --color-calm-tint: var(--calm-tint);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-border: var(--border);
@@ -32,10 +45,15 @@
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
   --color-hope: var(--hope);
+  --color-on-hope: var(--on-hope);
   --color-calm: var(--calm);
   --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-warning-tint: var(--warning-tint);
+  --color-on-warning: var(--on-warning);
   --font-headline: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
 }

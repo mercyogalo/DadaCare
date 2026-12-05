@@ -1,27 +1,20 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Tag } from "@/components/ui/tag";
+import { FilterChip } from "@/components/ui/chip";
 import { api } from "@/lib/api";
 import type { CareResource } from "@/lib/types";
 
-const categories = [
-  { id: "all", label: "All" },
-  { id: "clinic", label: "Clinic" },
-  { id: "advocacy", label: "Advocacy" },
-];
+const cities = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret"];
 
 export default function DirectoryPage() {
   const { getToken } = useAuth();
-  const [query, setQuery] = useState("");
-  const [city, setCity] = useState("");
-  const [category, setCategory] = useState("all");
-  const [shaOnly, setShaOnly] = useState(false);
+  const [city, setCity] = useState("Nairobi");
   const [results, setResults] = useState<CareResource[]>([]);
 
   useEffect(() => {
@@ -29,88 +22,71 @@ export default function DirectoryPage() {
       const token = await getToken();
       if (!token) return;
       const params = new URLSearchParams();
-      if (query) params.set("q", query);
       if (city) params.set("city", city);
-      if (category !== "all") params.set("category", category);
-      if (shaOnly) params.set("sha", "true");
       const suffix = params.toString() ? `?${params.toString()}` : "";
       setResults(await api<CareResource[]>(`/directory${suffix}`, { token }));
     }
     void load();
-  }, [category, city, getToken, query, shaOnly]);
-
-  const cities = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret"];
+  }, [city, getToken]);
 
   return (
     <AppShell title="Care Directory">
-      <p className="text-xs font-semibold tracking-[0.16em] text-primary">KENYA CARE DIRECTORY</p>
-      <h1 className="mt-2 font-headline text-3xl font-semibold">
-        Clinics, specialists, and sisters in advocacy.
-      </h1>
-      <p className="mt-2 max-w-2xl text-text-muted">
-        Filter by city, type, and SHA acceptance. Listings are starting points, not endorsements.
-      </p>
-      <div className="mt-6 grid gap-3 md:grid-cols-4">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by name"
-          aria-label="Search directory"
-        />
-        <select
-          value={city}
-          onChange={(event) => setCity(event.target.value)}
-          className="min-h-12 rounded-xl border border-border bg-surface px-4"
-          aria-label="City"
-        >
-          <option value="">All cities</option>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+            Kenya care directory
+          </span>
+          <h1 className="font-headline text-3xl font-semibold lg:text-4xl">
+            Women-friendly care near you.
+          </h1>
+          <p className="max-w-prose text-lg text-text-muted">
+            Clinics and specialists across Kenya recommended by sisters for attentive listening and
+            chronic pelvic pain care.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
           {cities.map((name) => (
-            <option key={name} value={name}>
+            <FilterChip key={name} selected={city === name} onClick={() => setCity(name)}>
               {name}
-            </option>
-          ))}
-        </select>
-        <div className="flex flex-wrap items-center gap-2">
-          {categories.map((item) => (
-            <button key={item.id} type="button" onClick={() => setCategory(item.id)}>
-              <Tag selected={category === item.id}>{item.label}</Tag>
-            </button>
+            </FilterChip>
           ))}
         </div>
-        <label className="flex min-h-12 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={shaOnly}
-            onChange={(event) => setShaOnly(event.target.checked)}
-          />
-          SHA accepted
-        </label>
-      </div>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {results.map((item) => (
-          <li key={item.id}>
-            <Card>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-headline text-lg font-semibold">{item.name}</h2>
-                  <p className="mt-1 text-sm text-text-muted">
-                    {item.category} · {item.city}
-                  </p>
+
+        <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+          {results.map((item) => (
+            <Card key={item.id} className="flex h-full flex-col justify-between gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  {item.acceptsSha ? (
+                    <span className="rounded border border-hope bg-hope-tint px-2.5 py-0.5 text-xs font-semibold text-on-hope">
+                      SHA / NHIF Accepted
+                    </span>
+                  ) : (
+                    <span className="rounded border border-calm bg-calm-tint px-2.5 py-0.5 text-xs font-semibold">
+                      Sister Reviewed
+                    </span>
+                  )}
+                  <span className="font-mono text-sm text-text-muted">{item.city}</span>
                 </div>
-                {item.acceptsSha ? (
-                  <span className="rounded-xl border border-hope bg-hope/10 px-2 py-1 text-xs font-semibold text-hope">
-                    SHA
-                  </span>
-                ) : null}
+                <h2 className="text-lg font-semibold">{item.name}</h2>
+                <p className="text-text-muted">{item.notes}</p>
               </div>
-              <p className="mt-3 text-sm">{item.notes}</p>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Link href="/share" className="text-sm font-semibold text-primary hover:underline">
+                  Prepare Share Pass
+                </Link>
+                <Link href="/companion" className="text-sm font-semibold hover:underline">
+                  Request Companion
+                </Link>
+              </div>
             </Card>
-          </li>
-        ))}
-      </ul>
-      {results.length === 0 ? (
-        <p className="mt-8 text-sm text-text-muted">No listings match those filters yet.</p>
-      ) : null}
+          ))}
+        </div>
+        {results.length === 0 ? (
+          <p className="text-sm text-text-muted">No listings match those filters yet.</p>
+        ) : null}
+      </div>
     </AppShell>
   );
 }

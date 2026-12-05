@@ -46,14 +46,16 @@ shareRouter.post(
         ? 0
         : Math.round((logs.reduce((sum, log) => sum + log.painScore, 0) / logs.length) * 10) / 10;
     const hardDays = logs.filter((log) => log.painScore >= 8).length;
-    const symptoms = [...new Set(logs.flatMap((log) => log.physicalSymptoms))].slice(0, 8);
+    const symptoms = [...new Set(logs.flatMap((log) => log.physicalSymptoms).filter(Boolean))].slice(0, 8);
+    const lead = symptoms[0]?.toLowerCase();
     const summary = JSON.stringify({
       averagePain: avg,
       checkIns: logs.length,
       hardDays,
       symptoms,
-      clinicQuestion:
-        "Could these recurring pelvic flares indicate endometriosis, adenomyosis, or another cause we should investigate?",
+      clinicQuestion: lead
+        ? `Could my recurring ${lead} be pointing to a pattern we should investigate?`
+        : "What diagnostic follow-up do you recommend based on this check-in record?",
       includeSections: body.includeSections,
     });
     const report = await prisma.sharedReport.create({

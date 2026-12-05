@@ -1,20 +1,25 @@
 "use client";
 
-import { SignOutButton } from "@clerk/nextjs";
+import { SignOutButton, useUser } from "@clerk/nextjs";
 import { useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api";
+import { clerkDisplayName, clerkEmail } from "@/lib/profile";
 import type { Me } from "@/lib/types";
 
 export default function SettingsPage() {
+  const { user } = useUser();
   const { me, getToken, refresh } = useMe();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const name = clerkDisplayName(user, me?.handle ?? "sister");
+  const email = clerkEmail(user);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,7 +30,6 @@ export default function SettingsPage() {
         method: "PATCH",
         token: await getToken(),
         body: {
-          handle: String(form.get("handle") ?? "").replace(/^@/, ""),
           city: String(form.get("city") ?? ""),
           trustedContactPhone: String(form.get("contact") ?? "") || null,
         },
@@ -39,19 +43,23 @@ export default function SettingsPage() {
 
   return (
     <AppShell title="Settings">
-      <h1 className="font-headline text-3xl font-semibold">Your space, your rules.</h1>
+      <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Settings</p>
+      <h1 className="mt-2 font-headline text-3xl font-semibold lg:text-4xl">Your space, your rules.</h1>
       <p className="mt-2 max-w-2xl text-text-muted">
-        Dada Circle only sees your handle and city. Legal names and emails stay off the circle.
+        Your name, photo, and email come from the account you used to sign in.
       </p>
-      <Card className="mt-8 max-w-xl">
+      <Card className="mt-8 flex max-w-xl items-center gap-4">
+        <UserAvatar size={64} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{name}</p>
+          <p className="truncate text-sm text-text-muted">{email || "No email on this account"}</p>
+        </div>
+      </Card>
+      <Card className="mt-4 max-w-xl">
         <form className="space-y-4" onSubmit={submit}>
           <label className="block text-sm font-medium">
-            Anonymous handle
-            <Input className="mt-1" name="handle" defaultValue={me?.handle ?? ""} required />
-          </label>
-          <label className="block text-sm font-medium">
             City
-            <Input className="mt-1" name="city" defaultValue={me?.city ?? ""} required />
+            <Input className="mt-1" name="city" defaultValue={me?.city ?? ""} placeholder="Nairobi" />
           </label>
           <label className="block text-sm font-medium">
             Trusted contact

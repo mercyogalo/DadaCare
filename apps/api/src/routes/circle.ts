@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 
 import { asyncHandler } from "../lib/async-handler.js";
+import { getMainCircle } from "../lib/circle.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { displayHandle, serializeMessage } from "../lib/serialize.js";
@@ -19,6 +20,51 @@ const groupSchema = z.object({
 });
 
 export const circleRouter = Router();
+
+circleRouter.get(
+  "/room",
+  asyncHandler(async (req, res) => {
+    const user = await userFromClerk(req.clerkUserId!);
+    const group = await getMainCircle();
+    const membership = await prisma.circleMember.upsert({
+      where: { groupId_userId: { groupId: group.id, userId: user.id } },
+      update: {},
+      create: { groupId: group.id, userId: user.id, lastReadAt: new Date() },
+    });
+    const [memberCount, last, unreadCount] = await Promise.all([
+      prisma.circleMember.count({ where: { groupId: group.id } }),
+      prisma.circleMessage.findFirst({
+        where: { groupId: group.id },
+        orderBy: { createdAt: "desc" },
+        include: { user: { select: { handle: true } } },
+      }),
+      prisma.circleMessage.count({
+        where: {
+          groupId: group.id,
+          createdAt: { gt: membership.lastReadAt ?? membership.joinedAt },
+          NOT: { userId: user.id },
+        },
+      }),
+    ]);
+    res.json({
+      id: group.id,
+      name: group.name,
+      topic: group.topic,
+      category: group.category,
+      isDefault: group.isDefault,
+      joined: true,
+      memberCount,
+      unreadCount,
+      lastMessage: last
+        ? {
+            body: last.body,
+            createdAt: last.createdAt,
+            handle: displayHandle(last.user.handle),
+          }
+        : null,
+    });
+  }),
+);
 
 circleRouter.get(
   "/groups",

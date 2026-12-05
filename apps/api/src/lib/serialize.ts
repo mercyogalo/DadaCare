@@ -33,6 +33,7 @@ export function serializeMessage(
     fileName: message.fileName,
     fileMime: message.fileMime,
     createdAt: message.createdAt,
+    authorId: message.userId,
     handle: displayHandle(message.user.handle),
     likeCount: likes.length,
     likedByMe: likes.some((reaction) => reaction.userId === viewerId),

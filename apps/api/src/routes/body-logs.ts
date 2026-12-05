@@ -47,15 +47,32 @@ bodyLogsRouter.get(
         ? 0
         : Math.round((logs.reduce((sum, log) => sum + log.painScore, 0) / logs.length) * 10) / 10;
     const hardDays = logs.filter((log) => log.painScore >= 8).length;
-    const symptoms = logs.flatMap((log) => log.physicalSymptoms);
-    const frequent = symptoms.sort(
-      (a, b) => symptoms.filter((item) => item === b).length - symptoms.filter((item) => item === a).length,
-    )[0];
+    const counts = new Map<string, number>();
+    for (const log of logs) {
+      for (const symptom of log.physicalSymptoms) {
+        if (!symptom || symptom === "Not specified") continue;
+        counts.set(symptom, (counts.get(symptom) ?? 0) + 1);
+      }
+    }
+    const topSymptoms = [...counts.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .slice(0, 5)
+      .map(([label, days]) => ({ label, days }));
+    const recentEmotions = [
+      ...new Set(
+        logs
+          .slice(-12)
+          .map((log) => log.emotionalState)
+          .filter((value) => value && value !== "Not specified"),
+      ),
+    ];
     res.json({
       checkInsThisMonth: thisMonth.length,
       averagePain: avg,
       hardDays,
-      mostFrequentSymptom: frequent ?? "Not enough data yet",
+      mostFrequentSymptom: topSymptoms[0]?.label ?? "Not enough data yet",
+      topSymptoms,
+      recentEmotions,
       series: logs.map((log) => ({
         day: log.createdAt.toLocaleDateString("en-KE", { day: "2-digit", month: "short" }),
         pain: log.painScore,

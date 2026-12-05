@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
           signInFallbackRedirectUrl="/dashboard"
-          signUpFallbackRedirectUrl="/onboarding"
+          signUpFallbackRedirectUrl="/dashboard"
         >
           {children}
         </ClerkProvider>
